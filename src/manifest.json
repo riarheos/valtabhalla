@@ -1,0 +1,24 @@
+{
+    "manifest_version": 3,
+    "name": "Valtabhalla",
+    "version": "1.0",
+    "description": "Move your tabs to valhalla",
+
+    "icons": {
+        "128": "icon.png"
+    },
+
+    "background": {
+        "type": "module",
+        "scripts": ["background.js"]
+    },
+
+    "options_ui": {
+        "open_in_tab": true,
+        "page": "options.html"
+    },
+
+    "permissions": [
+        "tabs"
+    ]
+}
