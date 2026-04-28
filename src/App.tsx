@@ -1,55 +1,44 @@
-import {useEffect, useState} from "react";
-import type {TabInfo} from "./proto/Messages.ts";
-import {Table, Typography} from "antd";
+import {ConfigProvider, Tabs as AntTabs, theme, Typography} from "antd";
 import "./App.css";
-import moment from "moment";
-import {getPurgeTime} from "./proto/Purger.ts";
+import {TabsPage} from "./pages/TabsPage.tsx";
+import {SettingsPage} from "./pages/SettingsPage.tsx";
+import {useEffect, useState} from "react";
+
+function useSystemTheme() {
+    const [isDark, setIsDark] = useState(
+        () => window.matchMedia('(prefers-color-scheme: dark)').matches
+    );
+    useEffect(() => {
+        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+        const handler = (e: MediaQueryListEvent) => {
+            setIsDark(e.matches);
+        };
+        mediaQuery.addEventListener('change', handler);
+        return () => mediaQuery.removeEventListener('change', handler);
+    }, []);
+    return isDark ? theme.darkAlgorithm : theme.defaultAlgorithm;
+}
 
 export default function App() {
+    const algorithm = useSystemTheme();
 
-    const [tabs, setTabs] = useState<TabInfo[]>([]);
-    const [now, setNow] = useState(0);
-
-    useEffect(() => {
-        if (!window.chrome) return;
-
-        const timer = setInterval(async () => {
-            console.log("querying tabs");
-            const items = await chrome.runtime.sendMessage({msg: "getTabs"});
-            setTabs(items);
-            setNow(+Date.now());
-        }, 1000);
-
-        return () => clearInterval(timer);
-    }, []);
-
-    const columns = [
-        {
-            title: "Title",
-            dataIndex: "title",
-            render: (text: string) => text.slice(0, 20),
-        },
-        {
-            title: "URL",
-            dataIndex: "url",
-            render: (text: string) => text.slice(0, 20),
-        },
-        {
-            title: "Purge time",
-            dataIndex: "access",
-            render: (_: string, record: TabInfo) => {
-                if (record.pinned) {
-                    return "pinned";
-                }
-
-                const removeTime = getPurgeTime(record.url, record.access, now);
-                return moment(now + removeTime).from(now);
-            }
-        }
-    ]
-
-    return <>
-        <Typography.Title level={1}>Tabs</Typography.Title>
-        <Table dataSource={tabs} columns={columns} pagination={false} />
-    </>;
+    return <ConfigProvider theme={{algorithm}}>
+        <Typography.Title level={2}>Valtabhalla</Typography.Title>
+        <AntTabs
+            defaultActiveKey="1"
+            items={[
+                {
+                    key: "1",
+                    label: "Settings",
+                    children: <SettingsPage/>,
+                },
+                {
+                    key: "2",
+                    label: "Tabs",
+                    children: <TabsPage/>,
+                },
+            ]}
+        />
+    </ConfigProvider>;
 }

@@ -1,5 +1,5 @@
-import {getPurgeTime} from "./proto/Purger.ts";
-import type { TabInfo } from "./proto/Messages";
+import {Purger} from "./proto/Purger.ts";
+import {Message, type TabInfo} from "./proto/Messages";
 
 function makeTabInfo(ct: chrome.tabs.Tab): TabInfo {
     return {
@@ -16,9 +16,19 @@ async function main() {
     const tabs: {[id: number]: TabInfo} = {};
     const debouncers: { [id: number]: number } = {};
 
+    const purger = new Purger(undefined);
+
     chrome.runtime.onMessage.addListener((request, _, sendResponse) => {
-        if (request.msg == "getTabs") {
-            sendResponse(Object.values(tabs));
+        switch (request.msg) {
+            case Message.getTabs:
+                sendResponse(Object.values(tabs));
+                break;
+            case Message.getPrefixes:
+                sendResponse(purger.getPrefixes());
+                break;
+            case Message.setPrefixes:
+                purger.setPrefixes(request.data);
+                break;
         }
     })
 
@@ -63,7 +73,7 @@ async function main() {
 
             const url = tabs[tabId].url;
             const access = tabs[tabId].access;
-            if (getPurgeTime(url, access, now) < 0) {
+            if (purger.getPurgeTime(url, access, now) < 0) {
                 console.log(`Selecting tab ${tabId} for purge (${url?.slice(0, 50)})`);
                 purge.push(Number(tabId));
             }

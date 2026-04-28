@@ -1,23 +1,44 @@
-export const purgeConfig: {[prefix: string]: number} = {
-    "https://www.google.ru/search?q=": 300,
-    "https://ya.ru/search/": 300,
-    "https://yandex.ru/yandsearch/": 300,
-    "https://yandex.zoom.us/j/": 300,
-}
+import type {PrefixTime} from "./Messages.ts";
 
-const EIGHT_HOURS = 8 * 60 * 60 * 1000;
-const NEVER = 1000 * 1000 * 1000;
+export class Purger {
+    private static readonly storageKey = "purger";
+    private static readonly never = 1000 * 1000 * 1000;
+    private static readonly eightHours = 8 * 60 * 60 * 1000;
+    private prefixes: PrefixTime[] = [];
 
-export function getPurgeTime(url: string | undefined, accessTime: number | undefined, now: number): number {
-    if (!accessTime) return NEVER;
-
-    if (url) {
-        for (const prefix in purgeConfig) {
-            if (url.startsWith(prefix)) {
-                return accessTime + purgeConfig[prefix] * 1000 - now;
-            }
+    constructor(prefixes: PrefixTime[] | undefined) {
+        if (prefixes === undefined) {
+            chrome.storage.local.get().then((storage) => {
+                this.prefixes = storage[Purger.storageKey] ? JSON.parse(storage[Purger.storageKey] as string) : [];
+                console.log(`Loaded ${this.prefixes.length} prefixes`);
+            })
+        } else {
+            this.prefixes = prefixes;
         }
     }
 
-    return accessTime + EIGHT_HOURS - now;
+    public getPrefixes() {
+        return this.prefixes;
+    }
+
+    public async setPrefixes(prefixes: PrefixTime[]) {
+        console.log(`Storing ${prefixes.length} prefixes`);
+        this.prefixes = prefixes;
+        await chrome.storage.local.set({[Purger.storageKey]: JSON.stringify(this.prefixes)});
+    }
+
+    // returns in how many milliseconds it will be okay to purge
+    public getPurgeTime(url: string | undefined, accessTime: number | undefined, now: number): number {
+        if (!accessTime) return Purger.never;
+
+        if (url) {
+            for (const prefix of this.prefixes) {
+                if (url.startsWith(prefix.prefix)) {
+                    return accessTime + prefix.time * 60000 - now;
+                }
+            }
+        }
+
+        return accessTime + Purger.eightHours - now;
+    }
 }
