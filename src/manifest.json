@@ -18,6 +18,12 @@
         "page": "options.html"
     },
 
+    "browser_specific_settings": {
+        "gecko": {
+            "id": "valtabhalla@paulus.ru"
+        }
+    },
+
     "permissions": [
         "tabs"
     ]

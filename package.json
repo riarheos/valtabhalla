@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build --emptyOutDir",
+    "build": "tsc -b && vite build --emptyOutDir && cd dist && zip -r ../valtabhalla.xpi *",
     "lint": "eslint .",
     "preview": "vite preview"
   },
