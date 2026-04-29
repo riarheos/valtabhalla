@@ -8,8 +8,10 @@ export function SettingsPage() {
     const debounceTimer = useRef<number>(null);
 
     useEffect(() => {
+        if (!window.chrome) return;
+
         chrome.runtime.sendMessage({msg: Message.getPrefixes})
-            .then((settings) => setSettingsInternal(settings));
+            .then((prefixes) => setSettingsInternal(prefixes));
     }, []);
 
     const setSettings = (newSets: PrefixTime[]) => {
@@ -91,6 +93,6 @@ export function SettingsPage() {
     });
 
     return <>
-        <Table dataSource={ds} columns={columns} size="medium" pagination={false} bordered={true} />
+        <Table dataSource={ds} columns={columns} size="medium" pagination={false} bordered={true} rowKey={"prefix"} />
     </>;
 }

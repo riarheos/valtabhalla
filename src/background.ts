@@ -73,7 +73,7 @@ async function main() {
 
             const url = tabs[tabId].url;
             const access = tabs[tabId].access;
-            if (purger.getPurgeTime(url, access, now) < 0) {
+            if (purger.getPurgeDelay(url, access, now) < 0) {
                 console.log(`Selecting tab ${tabId} for purge (${url?.slice(0, 50)})`);
                 purge.push(Number(tabId));
             }

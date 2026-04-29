@@ -28,7 +28,7 @@ export class Purger {
     }
 
     // returns in how many milliseconds it will be okay to purge
-    public getPurgeTime(url: string | undefined, accessTime: number | undefined, now: number): number {
+    public getPurgeDelay(url: string | undefined, accessTime: number | undefined, now: number): number {
         if (!accessTime) return Purger.never;
 
         if (url) {

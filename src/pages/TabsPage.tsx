@@ -1,41 +1,24 @@
 import {Table, type TableProps} from "antd";
-import {useEffect, useRef, useState} from "react";
-import {Message, type TabInfo} from "../proto/Messages.ts";
+import {useEffect, useState} from "react";
+import {Message, type PrefixTime, type TabInfo} from "../proto/Messages.ts";
 import moment from "moment";
 import {Purger} from "../proto/Purger.ts";
-
-const demoTabs: TabInfo[] = [
-    {
-        id: 1,
-        title: "Dummy title number 1",
-        url: "https://dummy-title-number-1.com/foo/bar/baz",
-        pinned: true,
-        access: +Date.now(),
-    },
-    {
-        id: 2,
-        title: "Dummy title number 2",
-        url: "https://dummy-title-number-2.com/foo/bar/baz",
-        pinned: false,
-        access: +Date.now(),
-    },
-]
 
 
 export function TabsPage() {
 
-    const [tabs, setTabs] = useState<TabInfo[]>(window.chrome ? [] : demoTabs);
-    const [now, setNow] = useState(0);
-    const purger = useRef<Purger>(undefined);
+    const [tabs, setTabs] = useState<TabInfo[]>([]);
+    const [now, setNow] = useState(+new Date());
+    const [purger, setPurger] = useState<Purger>(new Purger([]));
 
     useEffect(() => {
-        if (!window.chrome) {
-            purger.current = new Purger([]);
-            return;
-        }
+        if (!window.chrome) return;
 
         chrome.runtime.sendMessage({msg: Message.getPrefixes})
-            .then((prefixes) => purger.current = new Purger(prefixes));
+            .then((prefixes: PrefixTime[]) => {
+                console.log(`Initializing purger with ${prefixes.length} prefixes`);
+                setPurger(new Purger(prefixes));
+            });
 
         const timer = setInterval(async () => {
             console.log("querying tabs");
@@ -59,7 +42,7 @@ export function TabsPage() {
             title: "URL",
             key: "url",
             dataIndex: "url",
-            render: (text: string) => text.slice(0, 50),
+            render: (text: string) => text.slice(0, 75),
             width: "50%",
         },
         {
@@ -70,12 +53,25 @@ export function TabsPage() {
                     return "pinned";
                 }
 
-                const removeTime = purger.current?.getPurgeTime(record.url, record.access, now) || now;
-                return moment(now + removeTime).from(now);
+                const delay = purger.getPurgeDelay(record.url, record.access, now);
+                return moment(now + delay).from(now);
             },
             width: "15%",
         }
     ];
 
-    return <Table dataSource={tabs} columns={columns} size={"medium"} pagination={false} bordered={true} />;
+    const sortedTabs = [...tabs];
+    sortedTabs.sort((a, b) => {
+        if (a.pinned && b.pinned) {
+            return a.title! < b.title! ? -1 : 1;
+        }
+        if (a.pinned && !b.pinned) return 1;
+        if (!a.pinned && b.pinned) return -1;
+
+        const at = purger.getPurgeDelay(a.url, a.access, now);
+        const bt = purger.getPurgeDelay(b.url, b.access, now);
+        return at < bt ? -1 : 1;
+    });
+
+    return <Table dataSource={sortedTabs} columns={columns} size={"medium"} pagination={false} rowKey={"id"} bordered={true} />;
 }
